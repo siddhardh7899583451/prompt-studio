@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Studio — Educational Prompt Engineering Lab</title>
+  <meta name="description" content="Interactive educational simulation for learning prompt engineering: anatomy, few-shot, chain-of-thought, guardrails, templates and quizzes. Fully static, offline-capable after first load." />
+  <meta name="theme-color" content="#0b0f1a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </div>
+        <div>
+          <h1>Prompt Studio</h1>
+          <span class="tag">Educational Lab</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-module="linter" type="button">
+          <i class="fa-solid fa-magnifying-glass-chart"></i>
+          <span>Anatomy Linter</span>
+        </button>
+        <button class="nav-item" data-module="fewshot" type="button">
+          <i class="fa-solid fa-list-ol"></i>
+          <span>Few-Shot Builder</span>
+        </button>
+        <button class="nav-item" data-module="cot" type="button">
+          <i class="fa-solid fa-brain"></i>
+          <span>CoT Reasoning Lab</span>
+        </button>
+        <button class="nav-item" data-module="guardrails" type="button">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Guardrails Checker</span>
+        </button>
+        <button class="nav-item" data-module="templates" type="button">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Template Library</span>
+        </button>
+        <button class="nav-item" data-module="learn" type="button">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Learning Center</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sim-badge">
+          <i class="fa-solid fa-flask"></i>
+          <span>Simulated outputs only</span>
+        </div>
+        <p class="hint">All analysis is educational simulation. No real LLM calls.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="Open menu" type="button">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="topbar-title">
+          <h2 id="moduleTitle">Prompt Anatomy Linter &amp; Visualizer</h2>
+          <p id="moduleSubtitle">Live tokenization, role highlighting and quality scoring</p>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="edu-banner" role="note">
+          <i class="fa-solid fa-flask"></i>
+          <span><strong>Educational simulation only.</strong> Scores, traces, and risk ratings are client-side heuristics for learning — not real model outputs.</span>
+        </div>
+
+        <!-- 1. ANATOMY LINTER -->
+        <section class="module active" id="module-linter" aria-labelledby="moduleTitle">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-pen-to-square"></i> Prompt Input</h3>
+                <div class="chip-row">
+                  <button class="chip" data-sample="system" type="button">System</button>
+                  <button class="chip" data-sample="fewshot" type="button">Few-shot</button>
+                  <button class="chip" data-sample="bad" type="button">Anti-pattern</button>
+                </div>
+              </div>
+              <textarea id="linterInput" class="prompt-input" rows="12" placeholder="Paste or write a prompt here…"></textarea>
+              <div class="card-footer">
+                <button class="btn primary" id="analyzeBtn" type="button">
+                  <i class="fa-solid fa-bolt"></i> Analyze Prompt
+                </button>
+                <button class="btn ghost" id="clearLinter" type="button">Clear</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-chart-pie"></i> Quality Score <span class="sim-tag">simulated</span></h3>
+              </div>
+              <div class="score-panel">
+                <div class="score-ring-wrap">
+                  <canvas id="scoreChart" width="160" height="160" aria-label="Overall quality score chart"></canvas>
+                  <div class="score-value" id="overallScore">—</div>
+                </div>
+                <div class="score-bars" id="scoreBars">
+                  <div class="score-bar">
+                    <span>Clarity</span>
+                    <div class="bar"><div class="fill" id="barClarity" style="width:0%"></div></div>
+                    <span class="val" id="valClarity">0</span>
+                  </div>
+                  <div class="score-bar">
+                    <span>Specificity</span>
+                    <div class="bar"><div class="fill" id="barSpecificity" style="width:0%"></div></div>
+                    <span class="val" id="valSpecificity">0</span>
+                  </div>
+                  <div class="score-bar">
+                    <span>Structure</span>
+                    <div class="bar"><div class="fill" id="barStructure" style="width:0%"></div></div>
+                    <span class="val" id="valStructure">0</span>
+                  </div>
+                  <div class="score-bar">
+                    <span>Length</span>
+                    <div class="bar"><div class="fill" id="barLength" style="width:0%"></div></div>
+                    <span class="val" id="valLength">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-highlighter"></i> Role &amp; Token Visualization</h3>
+            </div>
+            <div id="tokenViz" class="token-viz empty">
+              <p class="placeholder">Run analysis to see highlighted roles and tokens</p>
+            </div>
+          </div>
+
+          <div class="grid-2 mt">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-triangle-exclamation"></i> Detected Anti-patterns</h3>
+              </div>
+              <ul id="antiPatterns" class="issue-list">
+                <li class="empty">No analysis yet</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-lightbulb"></i> Suggestions</h3>
+              </div>
+              <ul id="suggestions" class="issue-list suggestions">
+                <li class="empty">No analysis yet</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. FEW-SHOT -->
+        <section class="module" id="module-fewshot">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-gears"></i> Configuration</h3>
+              </div>
+              <div class="form-group">
+                <label for="fsTemplate">Template Type</label>
+                <select id="fsTemplate">
+                  <option value="classification">Classification</option>
+                  <option value="extraction">Extraction</option>
+                  <option value="generation">Generation</option>
+                  <option value="reasoning">Reasoning</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="fsSystem">System / Instruction</label>
+                <textarea id="fsSystem" rows="3" placeholder="You are an expert classifier…"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="fsTask">Task Description</label>
+                <textarea id="fsTask" rows="2" placeholder="Classify the sentiment of the given text…"></textarea>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-plus-circle"></i> Add Example</h3>
+              </div>
+              <div class="form-group">
+                <label for="fsExInput">Input</label>
+                <textarea id="fsExInput" rows="2" placeholder="Example user input…"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="fsExOutput">Desired Output</label>
+                <textarea id="fsExOutput" rows="2" placeholder="Expected model output…"></textarea>
+              </div>
+              <button class="btn primary" id="addExampleBtn" type="button">
+                <i class="fa-solid fa-plus"></i> Add Example
+              </button>
+            </div>
+          </div>
+
+          <div class="card mt">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-list"></i> Examples (<span id="exCount">0</span>)</h3>
+              <button class="btn ghost sm" id="clearExamples" type="button">Clear all</button>
+            </div>
+            <div id="examplesList" class="examples-list">
+              <p class="placeholder">No examples yet. Add input → output pairs above.</p>
+            </div>
+          </div>
+
+          <div class="card mt">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-eye"></i> Live Few-Shot Prompt Preview</h3>
+              <button class="btn ghost sm" id="copyFsPrompt" type="button"><i class="fa-solid fa-copy"></i> Copy</button>
+            </div>
+            <pre id="fsPreview" class="code-preview">// Preview will appear here</pre>
+            <p class="sim-footnote"><i class="fa-solid fa-flask"></i> Assembled client-side for learning. No model is called.</p>
+          </div>
+        </section>
+
+        <!-- 3. CoT -->
+        <section class="module" id="module-cot">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-sliders"></i> CoT Settings</h3>
+              </div>
+              <div class="form-group">
+                <label>Mode</label>
+                <div class="toggle-group" role="group" aria-label="CoT mode">
+                  <button class="toggle-btn active" data-mode="zero" type="button">Zero-shot CoT</button>
+                  <button class="toggle-btn" data-mode="few" type="button">Few-shot CoT</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="cotProblem">Problem / Question</label>
+                <textarea id="cotProblem" rows="4" placeholder="A bat and a ball cost $1.10 in total…"></textarea>
+              </div>
+              <button class="btn primary" id="runCotBtn" type="button">
+                <i class="fa-solid fa-play"></i> Simulate Reasoning
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-info-circle"></i> About this simulation</h3>
+              </div>
+              <p class="info-text">
+                This lab demonstrates <strong>Chain-of-Thought</strong> prompting patterns.
+                The model does <em>not</em> actually reason — we simulate intermediate steps and a final answer
+                so you can study the structure of good CoT prompts.
+              </p>
+              <ul class="info-list">
+                <li><strong>Zero-shot CoT</strong>: “Let’s think step by step”</li>
+                <li><strong>Few-shot CoT</strong>: Provide worked examples with reasoning</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card mt">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-route"></i> Reasoning Trace <span class="sim-tag">simulated</span></h3>
+            </div>
+            <div id="cotTrace" class="cot-trace">
+              <p class="placeholder">Click “Simulate Reasoning” to generate a step-by-step trace</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. GUARDRAILS -->
+        <section class="module" id="module-guardrails">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-keyboard"></i> Prompt / Message to Check</h3>
+              </div>
+              <textarea id="guardInput" class="prompt-input" rows="10" placeholder="Paste a user message or full prompt to scan for risks…"></textarea>
+              <div class="card-footer">
+                <button class="btn primary" id="checkGuardBtn" type="button">
+                  <i class="fa-solid fa-shield"></i> Run Safety Check
+                </button>
+                <button class="btn ghost" id="clearGuard" type="button">Clear</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-gauge-high"></i> Risk Score <span class="sim-tag">heuristic</span></h3>
+              </div>
+              <div class="risk-panel">
+                <div class="risk-meter">
+                  <div class="risk-fill" id="riskFill"></div>
+                </div>
+                <div class="risk-label" id="riskLabel">No scan yet</div>
+                <div class="risk-score" id="riskScore">—</div>
+              </div>
+              <div class="risk-categories" id="riskCategories"></div>
+              <p class="sim-footnote"><i class="fa-solid fa-flask"></i> Pattern matching only — not a production safety system.</p>
+            </div>
+          </div>
+
+          <div class="grid-2 mt">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-bug"></i> Detected Issues</h3>
+              </div>
+              <ul id="guardIssues" class="issue-list">
+                <li class="empty">Run a check to see findings</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-pen-fancy"></i> Suggested Rewrite</h3>
+                <button class="btn ghost sm" id="copyRewrite" type="button" aria-label="Copy rewrite"><i class="fa-solid fa-copy"></i></button>
+              </div>
+              <pre id="guardRewrite" class="code-preview">—</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. TEMPLATES -->
+        <section class="module" id="module-templates">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-book-open"></i> Template Library</h3>
+              <div class="chip-row" id="templateFilters">
+                <button class="chip active" data-filter="all" type="button">All</button>
+                <button class="chip" data-filter="rag" type="button">RAG</button>
+                <button class="chip" data-filter="summarization" type="button">Summarization</button>
+                <button class="chip" data-filter="code" type="button">Code</button>
+                <button class="chip" data-filter="extraction" type="button">Extraction</button>
+                <button class="chip" data-filter="roleplay" type="button">Role-play</button>
+                <button class="chip" data-filter="evaluation" type="button">Evaluation</button>
+              </div>
+            </div>
+            <div class="template-grid" id="templateGrid"></div>
+          </div>
+
+          <div class="grid-2 mt" id="playgroundSection" hidden>
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-puzzle-piece"></i> Variables</h3>
+              </div>
+              <div id="varInputs" class="var-inputs"></div>
+              <button class="btn primary mt-sm" id="renderTemplateBtn" type="button">
+                <i class="fa-solid fa-magic"></i> Render Prompt
+              </button>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-file-code"></i> Rendered Prompt</h3>
+                <button class="btn ghost sm" id="copyRendered" type="button"><i class="fa-solid fa-copy"></i> Copy</button>
+              </div>
+              <pre id="renderedPrompt" class="code-preview">Select a template and fill variables</pre>
+            </div>
+          </div>
+
+          <div class="card mt" id="beforeAfterCard" hidden>
+            <div class="card-header">
+              <h3><i class="fa-solid fa-arrows-left-right"></i> Before / After Improvement</h3>
+            </div>
+            <div class="before-after">
+              <div>
+                <h4>Before (weak)</h4>
+                <pre id="beforePrompt" class="code-preview sm"></pre>
+              </div>
+              <div>
+                <h4>After (improved)</h4>
+                <pre id="afterPrompt" class="code-preview sm"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. LEARNING CENTER -->
+        <section class="module" id="module-learn">
+          <div class="learn-tabs" role="tablist">
+            <button class="learn-tab active" data-learn="concepts" type="button" role="tab" aria-selected="true">Concepts</button>
+            <button class="learn-tab" data-learn="quiz1" type="button" role="tab" aria-selected="false">Quiz: Fundamentals</button>
+            <button class="learn-tab" data-learn="quiz2" type="button" role="tab" aria-selected="false">Quiz: Applied</button>
+          </div>
+
+          <div id="learnConcepts" class="learn-panel active">
+            <div class="concept-grid" id="conceptGrid"></div>
+          </div>
+
+          <div id="learnQuiz1" class="learn-panel">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-question-circle"></i> Fundamentals Quiz</h3>
+                <span class="quiz-progress" id="quiz1Progress">0 / 0</span>
+              </div>
+              <div id="quiz1Area"><p class="placeholder">Loading…</p></div>
+              <div class="card-footer" id="quiz1Footer" hidden>
+                <button class="btn primary" id="quiz1Next" type="button">Next Question</button>
+                <button class="btn ghost" id="quiz1Restart" type="button">Restart</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="learnQuiz2" class="learn-panel">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-flask-vial"></i> Applied Prompting Quiz</h3>
+                <span class="quiz-progress" id="quiz2Progress">0 / 0</span>
+              </div>
+              <div id="quiz2Area"><p class="placeholder">Loading…</p></div>
+              <div class="card-footer" id="quiz2Footer" hidden>
+                <button class="btn primary" id="quiz2Next" type="button">Next Question</button>
+                <button class="btn ghost" id="quiz2Restart" type="button">Restart</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Honesty footer -->
+        <footer class="honesty-footer">
+          <div class="honesty-inner">
+            <i class="fa-solid fa-scale-balanced"></i>
+            <div>
+              <strong>Honesty / Educational Note</strong>
+              <p>
+                Prompt Studio is a <em>teaching tool</em>. Quality scores, risk ratings, and reasoning traces are
+                deterministic heuristics running entirely in your browser. They are not predictions from a language model,
+                not production safety filters, and not a substitute for evaluation or red-teaming.
+                After the first visit, fonts, icons, and Chart.js are cached by the browser so the app continues to work offline.
+              </p>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
